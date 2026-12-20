@@ -1,0 +1,436 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[a4paper,margin=2.2cm]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{hyperref}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{setspace}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+
+% Teal/navy academic accent palette
+\definecolor{accent}{HTML}{087E8B}
+\definecolor{deepnavy}{HTML}{072138}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=deepnavy,
+    urlcolor=accent,
+    citecolor=accent
+}
+
+\titleformat{\section}
+  {\large\bfseries\color{deepnavy}}
+  {\thesection.}{0.5em}{}[\vspace{-0.4em}{\color{accent}\titlerule[0.9pt]}]
+
+\titleformat{\subsection}
+  {\normalsize\bfseries\color{accent}}
+  {\thesubsection}{0.5em}{}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textcolor{gray}{STS3409: Computational Statistics --- Group F}}
+\fancyhead[R]{\small\textcolor{gray}{Cambodia Climate MLE (1961--2014)}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\onehalfspacing
+
+\begin{document}
+
+% -------------------- PAGE 1: TITLE PAGE --------------------
+\begin{titlepage}
+    \centering
+    \vspace*{1.0cm}
+    {\color{accent}\rule{\linewidth}{2pt}}\\[0.5cm]
+
+    % UPM Logo (Upload upm_logo.png to Overleaf and uncomment below)
+    % \includegraphics[width=4.2cm]{upm_logo.png}\\[0.4cm]
+
+    {\Large\bfseries\color{deepnavy} UNIVERSITI PUTRA MALAYSIA}\\[0.25cm]
+    {\normalsize Faculty of Science $\cdot$ Department of Mathematics and Statistics}\\[1.4cm]
+
+    {\large\bfseries\color{accent} STS3409: COMPUTATIONAL STATISTICS}\\[0.2cm]
+    {\normalsize Semester 1, 2026/2027 $\cdot$ SCL Group Assignment 1}\\[1.6cm]
+
+    {\LARGE\bfseries\color{deepnavy} Parametric Maximum Likelihood Modelling\\[0.15cm]
+    of Daily Climate Indicators in Cambodia (1961--2014)}\\[0.5cm]
+    {\color{accent}\rule{\linewidth}{1pt}}\\[1.4cm]
+
+    {\normalsize \textbf{Lecturer:} Dr.\ Ahmad Hakiim Jamaluddin}\\[1.3cm]
+
+    {\large\bfseries\color{deepnavy} GROUP F}\\[0.4cm]
+    \begin{tabular}{clc}
+        \toprule
+        \textbf{No.} & \textbf{Name} & \textbf{Matric Number} \\
+        \midrule
+        1 & Haykal Farid Ridha bin Khalid & 227442 \\
+        2 & Aina Nur Kaiyisah binti Ahmad Rozi & 229018 \\
+        3 & Nor Aina Qistina binti Azrin & 230181 \\
+        \bottomrule
+    \end{tabular}
+
+    \vfill
+    \begin{flushleft}
+        \small
+        \textbf{Interactive ShinyR Dashboard:} \url{https://ainanurkaiyisah.shinyapps.io/CAMBODIA_CLIMATE_MLE/}\\
+        \textbf{GitHub Repository:} \url{https://github.com/[your-repo-url]}
+    \end{flushleft}
+    \vspace{0.4cm}
+    {\normalsize December 2026}
+\end{titlepage}
+
+% -------------------- PAGE 2: ABSTRACT & TOC --------------------
+\pagenumbering{roman}
+\begin{abstract}
+\noindent This report applies Maximum Likelihood Estimation (MLE) to model 54 complete years (1961--2014; $n = 19{,}722$ daily observations per variable) of NASA GLDAS climate data for Cambodia, examining air temperature ($^\circ\text{C}$), wind speed (m/s), and specific humidity (g/kg). We develop an interactive R Shiny dashboard (\textit{Cambodia Climate MLE}) to fit and compare Normal, Gamma, and Weibull distributions using numerical BFGS optimization, observed Fisher information matrices, the multivariate Delta Method, and both Wald and profile likelihood 95\% confidence intervals. Model selection via the Akaike Information Criterion (AIC) identifies the Normal distribution as best for air temperature ($\mathrm{AIC} = 70{,}631.66$), the Gamma distribution as an exceptionally close fit for right-skewed wind speed ($\mathrm{AIC} = 39{,}913.02$, KS $= 0.0096$), and the Weibull distribution as best for specific humidity ($\mathrm{AIC} = 99{,}639.68$). Ljung--Box tests ($p < 0.001$) confirm strong daily temporal persistence across all three variables. To mitigate autocorrelation and seasonality, the dashboard integrates monsoon-season filtering and Generalized Extreme Value (GEV) modelling of annual maxima ($m = 54$ years).
+\end{abstract}
+
+\tableofcontents
+\newpage
+\pagenumbering{arabic}
+
+% -------------------- PAGE 3: 1. INTRODUCTION --------------------
+\section{Introduction}
+Cambodia's tropical monsoon regime creates pronounced seasonal shifts in temperature, wind, and atmospheric moisture between the Northeast Monsoon (November--March), Southwest Monsoon (May--September), and Inter-Monsoon transition periods (April and October). Accurately characterizing the probability distributions of these meteorological variables is essential for agricultural planning, wind-energy assessment, water-resource management, and extreme-event risk mitigation.
+
+Maximum Likelihood Estimation (MLE) offers a unified, asymptotically optimal framework for fitting parametric probability distributions to large observational datasets. However, applying MLE directly to long-term daily climate series introduces three practical statistical challenges:
+\begin{itemize}
+    \item \textbf{Domain and skewness constraints:} Physical variables such as wind speed and specific humidity are strictly positive and often asymmetric, making symmetric Gaussian assumptions potentially inappropriate.
+    \item \textbf{Likelihood curvature and uncertainty:} Standard symmetric Wald confidence intervals rely on quadratic log-likelihood approximations that may under-cover when sample sizes are small or parameters exhibit skewness.
+    \item \textbf{Temporal dependence and seasonality:} Daily weather records display day-to-day persistence and annual monsoon cycles that violate the classical independent and identically distributed (i.i.d.) assumption.
+\end{itemize}
+
+This study addresses these challenges through four core objectives:
+\begin{enumerate}
+    \item To acquire, clean, and explore 54 complete calendar years (1961--2014; $n = 19{,}722$ daily records per variable) of NASA GLDAS climate data for Cambodia.
+    \item To derive and numerically implement MLE, score equations, analytical observed Fisher information matrices, the multivariate Delta Method, and Wald versus profile likelihood confidence intervals for Normal, Gamma, and Weibull distributions.
+    \item To evaluate goodness-of-fit using maximized log-likelihood, AIC, Kolmogorov--Smirnov (KS) distance, and formal temporal dependence testing (Ljung--Box and Lag-1 autocorrelation).
+    \item To deploy an interactive ShinyR application (\textit{Cambodia Climate MLE}) integrating exploratory visualization, likelihood surfaces, diagnostics, monsoon-season filtering, and Generalized Extreme Value (GEV) modelling of annual maxima.
+\end{enumerate}
+
+\newpage
+
+% -------------------- PAGE 4: 2. METHODOLOGY --------------------
+\section{Methodology}
+
+\subsection{Data Acquisition and Preprocessing}
+Daily meteorological observations for Cambodia were obtained from the NASA Global Land Data Assimilation System (GLDAS) archive (\texttt{GLDAS\_compiled\_daily\_data.csv}) and preprocessed in R (\texttt{data\_cleaning.R}) using \texttt{dplyr} and \texttt{lubridate}:
+\begin{itemize}
+    \item \textbf{Integrity checks:} Missing values and duplicate dates were inspected, and duplicate entries were removed via \texttt{distinct(Date, .keep\_all = TRUE)}, followed by chronological sorting.
+    \item \textbf{Unit conversions:} Air temperature was converted from Kelvin to degrees Celsius ($T_{\text{air}}(^\circ\text{C}) = T_{\text{air}}(\text{K}) - 273.15$), and specific humidity from kg/kg to g/kg ($Q_{\text{air}}(\text{g/kg}) = Q_{\text{air}} \times 1000$). Wind speed (\texttt{Wind\_ms}) remained in m/s.
+    \item \textbf{Seasonal labelling:} Each day was tagged as \textit{Northeast Monsoon} (Nov--Mar), \textit{Southwest Monsoon} (May--Sep), or \textit{Inter-Monsoon} (Apr, Oct).
+    \item \textbf{Complete-year filtering:} The partial 31-day record from 1960 was excluded (\texttt{filter(Year >= 1961)}) so that \texttt{cleaned\_asean\_climate.csv} contains 54 complete calendar years (1961--2014; $n = 19{,}722$ daily observations per variable), preventing downward bias in annual maxima.
+\end{itemize}
+
+\subsection{Interactive ShinyR Dashboard Architecture}
+The \textit{Cambodia Climate MLE} web application was built using \texttt{shiny}, \texttt{bslib}, and \texttt{plotly}, and deployed publicly at \url{https://ainanurkaiyisah.shinyapps.io/CAMBODIA_CLIMATE_MLE/}. The dashboard is organized into seven interactive tabs:
+\begin{itemize}
+    \item \textbf{Explore:} Climate stripes, Year $\times$ Month heatmaps, animated climate clock, time-series zoom, histograms, monthly boxplots, and a Top-10 extreme-days table.
+    \item \textbf{Estimate:} MLE estimates, score-function checks, observed Fisher information matrix, Wald vs.\ profile likelihood CIs, and a tail-risk/return-period simulator.
+    \item \textbf{Likelihood:} Interactive 3D log-likelihood surface and 2D contour plot marking the MLE.
+    \item \textbf{MLE Game:} An interactive slider exercise allowing users to fit distributions manually before revealing the true \texttt{optim()} optimum.
+    \item \textbf{Extremes (GEV):} GEV parameter estimation, return-level curve with delta-method CI ribbons, shape profile log-likelihood, and Q-Q plot for annual maxima.
+    \item \textbf{Dependence:} Autocorrelation plots comparing daily values, seasonal anomalies, and annual maxima.
+    \item \textbf{Diagnose:} AIC model-race chart, fitted density overlay, Q-Q plot, empirical vs.\ theoretical CDF, and quantile residual plot.
+\end{itemize}
+
+\subsection{Numerical Optimization Protocol}
+Strictly positive parameters ($\sigma, \alpha, \beta, k, \lambda > 0$) are unconstrained on the log-transformed scale $\eta_j = \ln\theta_j$. Negative log-likelihood minimization is executed via the quasi-Newton BFGS algorithm (\texttt{optim(..., method = "BFGS")}) with relative convergence tolerance $10^{-12}$. Observed Fisher information matrices are evaluated numerically using \texttt{optimHess()}, and profile likelihood intervals are located via \texttt{optimize()} and root-finding with \texttt{uniroot()}.
+
+\newpage
+
+% -------------------- PAGE 5: 3. MATHEMATICAL DERIVATION --------------------
+\section{Mathematical Derivation}
+
+\subsection{General MLE Framework}
+Let $\mathbf{x} = (x_1, \dots, x_n)^\top$ be an observed random sample from density $f(x; \boldsymbol{\theta})$ with parameter vector $\boldsymbol{\theta} = (\theta_1, \dots, \theta_p)^\top$. The log-likelihood function, score vector, and observed Fisher information matrix are:
+\begin{equation}
+    \ell(\boldsymbol{\theta}) = \sum_{i=1}^{n} \ln f(x_i; \boldsymbol{\theta}), \qquad
+    \mathbf{U}(\boldsymbol{\theta}) = \nabla_{\boldsymbol{\theta}} \ell(\boldsymbol{\theta}), \qquad
+    \mathbf{I}(\boldsymbol{\theta}) = -\nabla_{\boldsymbol{\theta}}^2 \ell(\boldsymbol{\theta}).
+\end{equation}
+The maximum likelihood estimator $\hat{\boldsymbol{\theta}}$ satisfies $\mathbf{U}(\hat{\boldsymbol{\theta}}) = \mathbf{0}$.
+
+\subsection{Normal Distribution $\mathcal{N}(\mu, \sigma^2)$}
+For $x_i \in \mathbb{R}$, $\mu \in \mathbb{R}$, and $\sigma > 0$, the log-likelihood is:
+\begin{equation}
+    \ell(\mu,\sigma) = -\frac{n}{2}\ln(2\pi) - n\ln\sigma - \frac{1}{2\sigma^2}\sum_{i=1}^n (x_i - \mu)^2.
+\end{equation}
+Setting $U_\mu = 0$ and $U_\sigma = 0$ gives the closed-form MLEs $\hat{\mu} = \bar{x}$ and $\hat{\sigma} = \sqrt{\frac{1}{n}\sum_{i=1}^n (x_i - \bar{x})^2}$. Because $\sum (x_i - \hat{\mu}) = 0$, the observed Fisher information matrix is diagonal:
+\begin{equation}
+    \mathbf{I}(\hat{\mu},\hat{\sigma}) =
+    \begin{pmatrix}
+        \dfrac{n}{\hat{\sigma}^2} & 0 \\[0.8em]
+        0 & \dfrac{2n}{\hat{\sigma}^2}
+    \end{pmatrix}.
+\end{equation}
+
+\subsection{Gamma Distribution $\mathrm{Gamma}(\alpha, \beta)$}
+Under shape ($\alpha > 0$) and rate ($\beta > 0$) parameterization for $x_i > 0$:
+\begin{equation}
+    \ell(\alpha,\beta) = n\alpha\ln\beta - n\ln\Gamma(\alpha) + (\alpha-1)\sum_{i=1}^n \ln x_i - \beta\sum_{i=1}^n x_i.
+\end{equation}
+Using the digamma function $\psi(\alpha) = \frac{d}{d\alpha}\ln\Gamma(\alpha)$ and trigamma function $\psi_1(\alpha) = \frac{d}{d\alpha}\psi(\alpha)$, the score equations are $U_\alpha = n\ln\beta - n\psi(\alpha) + \sum \ln x_i = 0$ and $U_\beta = \frac{n\alpha}{\beta} - \sum x_i = 0$. The observed Fisher information matrix is:
+\begin{equation}
+    \mathbf{I}(\alpha,\beta) =
+    \begin{pmatrix}
+        n\psi_1(\alpha) & -\dfrac{n}{\beta} \\[0.8em]
+        -\dfrac{n}{\beta} & \dfrac{n\alpha}{\beta^2}
+    \end{pmatrix}.
+\end{equation}
+
+\subsection{Weibull Distribution $\mathrm{Weibull}(k, \lambda)$}
+With shape $k > 0$ and scale $\lambda > 0$ for $x_i > 0$:
+\begin{equation}
+    \ell(k,\lambda) = n\ln k - nk\ln\lambda + (k-1)\sum_{i=1}^n \ln x_i - \sum_{i=1}^n \left(\frac{x_i}{\lambda}\right)^k.
+\end{equation}
+The score components are $U_k = \frac{n}{k} - n\ln\lambda + \sum \ln x_i - \sum (x_i/\lambda)^k \ln(x_i/\lambda)$ and $U_\lambda = -\frac{nk}{\lambda} + \frac{k}{\lambda^{k+1}}\sum x_i^k$, yielding observed Fisher information entries:
+\begin{align}
+    I_{kk} &= \frac{n}{k^2} + \sum_{i=1}^n \left(\frac{x_i}{\lambda}\right)^k \left[\ln\!\left(\frac{x_i}{\lambda}\right)\right]^2, \\
+    I_{k\lambda} = I_{\lambda k} &= \frac{n}{\lambda} - \frac{1}{\lambda^{k+1}}\sum_{i=1}^n x_i^k \left[1 + k\ln\!\left(\frac{x_i}{\lambda}\right)\right], \\
+    I_{\lambda\lambda} &= -\frac{nk}{\lambda^2} + \frac{k(k+1)}{\lambda^{k+2}}\sum_{i=1}^n x_i^k.
+\end{align}
+
+\subsection{Delta Method, Wald Intervals, and Profile Likelihood}
+For unconstrained BFGS optimization on $\boldsymbol{\eta} = g(\boldsymbol{\theta})$, the inverse Hessian $\hat{\boldsymbol{\Sigma}}_{\boldsymbol{\eta}} = \mathbf{I}_{\boldsymbol{\eta}}(\hat{\boldsymbol{\eta}})^{-1}$ provides the transformed-scale covariance. By the multivariate Delta Method, the original-scale covariance is $\hat{\boldsymbol{\Sigma}}_{\boldsymbol{\theta}} = \mathbf{G}\,\hat{\boldsymbol{\Sigma}}_{\boldsymbol{\eta}}\,\mathbf{G}^\top$ where $\mathbf{G} = \partial\boldsymbol{\theta}/\partial\boldsymbol{\eta}^\top$ is diagonal ($\mathrm{diag}(1,\hat{\sigma})$ for Normal; $\mathrm{diag}(\hat{\theta}_1,\hat{\theta}_2)$ for Gamma and Weibull). Standard errors $\mathrm{SE}(\hat{\theta}_j) = \sqrt{(\hat{\boldsymbol{\Sigma}}_{\boldsymbol{\theta}})_{jj}}$ yield symmetric 95\% Wald intervals $\hat{\theta}_j \pm 1.96\,\mathrm{SE}(\hat{\theta}_j)$. Asymmetric 95\% profile likelihood intervals satisfy Wilks' criterion:
+\begin{equation}
+    2\bigl[\ell(\hat{\boldsymbol{\theta}}) - \ell_p(\theta_j)\bigr] \le \chi^2_{1,\,0.95} \approx 3.8415, \qquad
+    \ell_p(\theta_j) = \max_{\boldsymbol{\theta}_{-j}} \ell(\theta_j, \boldsymbol{\theta}_{-j}).
+\end{equation}
+
+\newpage
+
+% -------------------- PAGE 6: 4. FINDINGS (PART 1) --------------------
+\section{Findings}
+
+\subsection{Exploratory Climate Summary}
+Table~\ref{tab:summary} summarizes the daily climate indicators for Cambodia across 1961--2014 ($n = 19{,}722$ observations per variable). Air temperature and specific humidity are moderately left-skewed, whereas wind speed exhibits positive right-skewness with an extended upper tail.
+
+\begin{table}[H]
+    \centering
+    \caption{Descriptive statistics of daily climate variables in Cambodia (1961--2014, $n = 19{,}722$).}
+    \label{tab:summary}
+    \begin{tabular}{lccc}
+        \toprule
+        \textbf{Statistic} & \textbf{Air Temp.\ ($^\circ$C)} & \textbf{Wind Speed (m/s)} & \textbf{Specific Humidity (g/kg)} \\
+        \midrule
+        Mean & 27.8548 & 2.0660 & 19.4257 \\
+        Median & 27.9297 & 1.9748 & 20.7904 \\
+        Std.\ Deviation & 1.4502 & 0.7021 & 3.2535 \\
+        Minimum (Date) & 20.1676 (1963-01-16) & 0.5295 (1982-10-18) & 9.0209 (2014-01-22) \\
+        Maximum (Date) & 32.8907 (1998-05-01) & 5.5889 (1975-12-16) & 26.2842 (1983-05-21) \\
+        Skewness & $-0.4215$ & 0.8029 & $-0.7624$ \\
+        95th Percentile & 30.1970 & 3.3616 & 23.1281 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Model Comparison and AIC Selection}
+Table~\ref{tab:aic} compares the three candidate distributions on the full daily series using log-likelihood, AIC ($\mathrm{AIC} = 2p - 2\ell$), $\Delta\mathrm{AIC}$, and the largest empirical-to-theoretical CDF gap (KS statistic).
+
+\begin{table}[H]
+    \centering
+    \caption{Model comparison for daily climate variables in Cambodia (1961--2014).}
+    \label{tab:aic}
+    \begin{tabular}{llcccc}
+        \toprule
+        \textbf{Variable} & \textbf{Distribution} & \textbf{Log-Likelihood} & \textbf{AIC} & \textbf{$\Delta$AIC} & \textbf{KS Gap} \\
+        \midrule
+        Air Temp.\ ($^\circ$C) & \textbf{Normal} & $-35{,}313.83$ & 70,631.66 & 0.00 & 0.0702 \\
+                               & Gamma           & $-35{,}495.73$ & 70,995.46 & 363.79 & 0.0773 \\
+                               & Weibull         & $-35{,}944.47$ & 71,892.94 & 1,261.28 & 0.0856 \\
+        \addlinespace
+        Wind Speed (m/s)       & \textbf{Gamma}  & $-19{,}954.51$ & 39,913.02 & 0.00 & 0.0096 \\
+                               & Weibull         & $-20{,}926.56$ & 41,857.13 & 1,944.11 & 0.0480 \\
+                               & Normal          & $-21{,}007.62$ & 42,019.24 & 2,106.23 & 0.0529 \\
+        \addlinespace
+        Humidity (g/kg)        & \textbf{Weibull} & $-49{,}817.84$ & 99,639.68 & 0.00 & 0.1419 \\
+                               & Normal           & $-51{,}250.61$ & 102,505.22 & 2,865.53 & 0.1679 \\
+                               & Gamma            & $-52{,}194.65$ & 104,393.31 & 4,753.62 & 0.1802 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{MLE Estimates, Score Checks, and Confidence Intervals}
+Table~\ref{tab:ci} presents the MLE estimates, score-function evaluations, standard errors, and 95\% Wald versus profile likelihood confidence intervals for each variable's best-fitting distribution. All score values are effectively zero ($< 5 \times 10^{-4}$), verifying convergence to a true stationary maximum. Because $n = 19{,}722$ is large, Wald and profile intervals align closely.
+
+\begin{table}[H]
+    \centering
+    \caption{Best-fit MLE estimates, score checks, and 95\% Wald vs.\ Profile Likelihood CIs.}
+    \label{tab:ci}
+    \small
+    \begin{tabular}{llccccc}
+        \toprule
+        \textbf{Variable (Model)} & \textbf{Param.} & \textbf{MLE} & \textbf{Score} & \textbf{SE} & \textbf{Wald 95\% CI} & \textbf{Profile 95\% CI} \\
+        \midrule
+        Air Temp.\ (Normal)  & $\hat{\mu}$     & 27.8548 & $0.00$ & 0.0103 & (27.8346, 27.8751) & (27.8346, 27.8751) \\
+                             & $\hat{\sigma}$  &  1.4501 & $1.09\times10^{-6}$ & 0.0073 & (1.4358, 1.4644)   & (1.4359, 1.4645) \\
+        \addlinespace
+        Wind Speed (Gamma)   & $\hat{\alpha}$  &  8.9236 & $9.57\times10^{-5}$ & 0.0882 & (8.7507, 9.0965)   & (8.7518, 9.0977) \\
+                             & $\hat{\beta}$   &  4.3193 & $2.45\times10^{-4}$ & 0.0439 & (4.2332, 4.4054)   & (4.2337, 4.4059) \\
+        \addlinespace
+        Humidity (Weibull)   & $\hat{k}$       &  7.8851 & $2.18\times10^{-5}$ & 0.0477 & (7.7916, 7.9787)   & (7.7919, 7.9790) \\
+                             & $\hat{\lambda}$ & 20.7375 & $4.39\times10^{-4}$ & 0.0196 & (20.6991, 20.7759) & (20.6991, 20.7759) \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\newpage
+
+% -------------------- PAGE 7: 4. FINDINGS (PART 2) --------------------
+\subsection{Numerical Observed Fisher Information Matrices}
+The observed Fisher information matrices $\mathbf{I}(\hat{\boldsymbol{\theta}})$ evaluated at the winning MLEs are:
+\begin{align*}
+    \mathbf{I}_{\text{Normal}}(\hat{\mu},\hat{\sigma}) &=
+    \begin{pmatrix}
+        9378.788 & 0.000 \\
+        0.000 & 18757.576
+    \end{pmatrix}, \\
+    \mathbf{I}_{\text{Gamma}}(\hat{\alpha},\hat{\beta}) &=
+    \begin{pmatrix}
+        2338.547 & -4566.063 \\
+        -4566.063 & 9433.492
+    \end{pmatrix}, \\
+    \mathbf{I}_{\text{Weibull}}(\hat{k},\hat{\lambda}) &=
+    \begin{pmatrix}
+        480.020 & -342.148 \\
+        -342.148 & 2851.392
+    \end{pmatrix}.
+\end{align*}
+The zero off-diagonal entry in $\mathbf{I}_{\text{Normal}}$ confirms parameter orthogonality between $\hat{\mu}$ and $\hat{\sigma}$. In contrast, the large negative off-diagonal terms in $\mathbf{I}_{\text{Gamma}}$ and $\mathbf{I}_{\text{Weibull}}$ reflect positive correlation between shape and rate/scale estimates, producing tilted elliptical likelihood contours.
+
+\subsection{Temporal Dependence Diagnostics}
+To formally test the i.i.d.\ assumption, Table~\ref{tab:dep} compares Lag-1 autocorrelations of daily records against annual maxima ($m = 54$), alongside Ljung--Box tests at 20 lags ($H_0$: no autocorrelation up to lag 20).
+
+\begin{table}[H]
+  \centering
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \caption{Temporal dependence tests: daily series vs.\ annual maxima (1961--2014).}
+  \label{tab:dep}
+  \begin{tabular}{lcccc}
+    \toprule
+    \textbf{Variable} & \textbf{Daily ACF(1)} & \textbf{Ann.\ Max ACF(1)} & \textbf{Ljung--Box $Q(20)$} & \textbf{$p$-value} \\
+    \midrule
+    Air Temp.\ ($^\circ$C)     & 0.8277 &  0.0868   & 175,375.1 & $< 2.2 \times 10^{-16}$ \\
+    Wind Speed (m/s)           & 0.7558 & $-0.0050$ &  61,889.3 & $< 2.2 \times 10^{-16}$ \\
+    Specific Humidity (g/kg)   & 0.9554 &  0.1830   & 306,578.9 & $< 2.2 \times 10^{-16}$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+All daily series reject $H_0$ ($p < 0.001$), confirming strong persistence driven by monsoon seasonality. Aggregating to annual maxima collapses Lag-1 autocorrelation close to zero (e.g., $-0.0050$ for wind speed), justifying block-maxima extreme-value inference.
+
+\subsection{Extreme Value (GEV) Estimates for Annual Maxima}
+Table~\ref{tab:gev} presents the Generalized Extreme Value (GEV) MLE estimates fitted to the 54 annual maxima (1961--2014).
+
+\begin{table}[H]
+    \centering
+    \caption{GEV MLE estimates and standard errors for annual maxima (1961--2014, $m = 54$).}
+    \label{tab:gev}
+    \begin{tabular}{lcccc}
+        \toprule
+        \textbf{Variable} & \textbf{Location ($\hat{\mu}$)} & \textbf{Scale ($\hat{\sigma}$)} & \textbf{Shape ($\hat{\xi}$)} & \textbf{Max Log-Lik} \\
+        \midrule
+        Air Temp.\ ($^\circ$C)   & 31.4996 (0.0694) & 0.4513 (0.0494) & $-0.1102$ (0.1061) & $-39.174$ \\
+        Wind Speed (m/s)         &  4.4958 (0.0810) & 0.5379 (0.0608) & $-0.4236$ (0.1004) & $-38.964$ \\
+        Specific Humidity (g/kg) & 23.7753 (0.0913) & 0.5775 (0.0696) &   0.0795  (0.1263) & $-58.277$ \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+The negative shape estimates for annual maximum temperature ($\hat{\xi} = -0.1102$) and wind speed ($\hat{\xi} = -0.4236$) suggest bounded (Weibull-type) upper tails, whereas specific humidity ($\hat{\xi} = 0.0795$) exhibits a slightly heavier tail consistent with extreme tropical moisture events.
+
+\newpage
+
+% -------------------- PAGE 8: 5. LIMITATIONS & 6. CONCLUSION --------------------
+\section{Limitations and Methodological Extensions}
+While Maximum Likelihood Estimation across the 54-year daily record provides a rigorous baseline, three analytical limitations should be recognized:
+\begin{enumerate}
+    \item \textbf{Temporal Dependence and Seasonality:} Daily climate observations are strongly autocorrelated (Lag-1 ACF between $0.7558$ and $0.9554$; Ljung--Box $p < 2.2 \times 10^{-16}$). Because naive MLE treats daily observations as independent, the reported daily standard errors likely understate true sampling uncertainty. Stratifying fits by monsoon season or using block-bootstrap resampling provides a principled correction.
+    \item \textbf{Upper-Tail Trade-Offs:} A single parametric curve fitted to all daily records balances frequent baseline weather against rare extremes. As demonstrated in Section~4.6, modelling annual maxima with the GEV distribution greatly reduces serial correlation and yields more defensible return-level estimates; future work could also apply Peaks-Over-Threshold modelling using the Generalized Pareto Distribution (GPD).
+    \item \textbf{Spatial Aggregation:} Because the dataset represents a single regional series for Cambodia, localized microclimatic extremes across coastal, lowland, and highland areas are not resolved separately. Extending the Shiny dashboard to multi-grid spatial datasets would improve regional risk mapping.
+\end{enumerate}
+
+\section{Conclusion}
+This study applied Maximum Likelihood Estimation to 54 complete years (1961--2014; $n = 19{,}722$ daily records per variable) of NASA GLDAS climate data for Cambodia. Model selection by AIC identified:
+\begin{itemize}
+    \item \textbf{Air Temperature ($^\circ$C):} Best fitted by the \textbf{Normal} distribution ($\hat{\mu} = 27.8548$, $\hat{\sigma} = 1.4501$, $\mathrm{AIC} = 70{,}631.66$), with orthogonal parameters confirmed by a diagonal Fisher information matrix.
+    \item \textbf{Wind Speed (m/s):} Exceptionally well captured by the \textbf{Gamma} distribution ($\hat{\alpha} = 8.9236$, $\hat{\beta} = 4.3193$, $\mathrm{AIC} = 39{,}913.02$, KS $= 0.0096$).
+    \item \textbf{Specific Humidity (g/kg):} Best fitted among candidate models by the \textbf{Weibull} distribution ($\hat{k} = 7.8851$, $\hat{\lambda} = 20.7375$, $\mathrm{AIC} = 99{,}639.68$).
+\end{itemize}
+
+Because of the large sample size, Wald and profile likelihood 95\% confidence intervals agreed closely across all winning parameters. Ljung--Box tests confirmed significant daily autocorrelation, motivating the GEV annual-maxima analysis in which Lag-1 autocorrelation fell near zero. Through the interactive \textit{Cambodia Climate MLE} ShinyR dashboard, users can explore seasonal patterns, inspect 3D likelihood surfaces, validate convergence via score checks, and estimate extreme-event return levels reproducibly.
+
+\newpage
+
+% -------------------- PAGE 9: REFERENCES --------------------
+\begin{thebibliography}{9}
+\bibitem{casella} Casella, G., \& Berger, R.\ L.\ (2002). \textit{Statistical Inference} (2nd ed.). Duxbury Press.
+\bibitem{coles} Coles, S.\ (2001). \textit{An Introduction to Statistical Modeling of Extreme Values}. Springer.
+\bibitem{shiny} Chang, W., Cheng, J., Allaire, J., Sievert, C., Schloerke, B., Xie, Y., Allen, J., McPherson, J., Dipert, A., \& Borges, B.\ (2024). \textit{shiny: Web Application Framework for R}. \url{https://CRAN.R-project.org/package=shiny}
+\bibitem{nasa} Rodell, M., et al.\ (2004). The Global Land Data Assimilation System (GLDAS). \textit{Bulletin of the American Meteorological Society}, 85(3), 381--394.
+\bibitem{plotly} Sievert, C.\ (2020). \textit{Interactive Web-Based Data Visualization with R, plotly, and shiny}. Chapman and Hall/CRC.
+\end{thebibliography}
+
+\newpage
+
+% -------------------- PAGE 10: PEER REVIEW PAGE --------------------
+\section*{Individual Contributions and Confidential Peer Review Evaluation}
+
+\subsection*{A. Individual Contributions}
+\begin{table}[H]
+    \centering
+    \begin{tabular}{p{5.5cm}p{9.5cm}}
+        \toprule
+        \textbf{Group Member} & \textbf{Specific Contributions} \\
+        \midrule
+        Aina Nur Kaiyisah binti Ahmad Rozi (229018) & Developed the interactive \textit{Cambodia Climate MLE} ShinyR dashboard (UI/Server, MLE engine, Fisher information, profile likelihood, GEV modelling, and diagnostics) and wrote, formatted, and compiled the full LaTeX scientific report. \\[0.25cm]
+        Haykal Farid Ridha bin Khalid (227442) & Co-managed the GitHub repository (code organization, documentation, and reproducibility files) and co-prepared the presentation slides and speaking flow for the project defense. \\[0.25cm]
+        Nor Aina Qistina binti Azrin (230181) & Sourced and gathered the NASA GLDAS daily climate dataset for Cambodia; co-managed the GitHub repository and co-prepared the presentation slides for the project defense. \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection*{B. Confidential Peer-Rating Matrix}
+Rating scale: 1 = Poor, 2 = Below Average, 3 = Satisfactory, 4 = Good, 5 = Excellent.
+Criteria: \textbf{R} = Responsibility, \textbf{I} = Initiative, \textbf{C} = Communication, \textbf{Co} = Cooperation, \textbf{CW} = Contribution to Group Work.
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{llcccccc}
+        \toprule
+        \textbf{Evaluator} & \textbf{Member Evaluated} & \textbf{R} & \textbf{I} & \textbf{C} & \textbf{Co} & \textbf{CW} & \textbf{Average} \\
+        \midrule
+        Aina Nur Kaiyisah  & Haykal Farid Ridha & 5 & 5 & 5 & 5 & 5 & 5.00 \\
+        Aina Nur Kaiyisah  & Nor Aina Qistina   & 5 & 5 & 5 & 5 & 5 & 5.00 \\
+        Haykal Farid Ridha & Aina Nur Kaiyisah  & 5 & 5 & 5 & 5 & 5 & 5.00 \\
+        Haykal Farid Ridha & Nor Aina Qistina   & 5 & 5 & 5 & 5 & 5 & 5.00 \\
+        Nor Aina Qistina   & Aina Nur Kaiyisah  & 5 & 5 & 5 & 5 & 5 & 5.00 \\
+        Nor Aina Qistina   & Haykal Farid Ridha & 5 & 5 & 5 & 5 & 5 & 5.00 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection*{C. Overall Peer Evaluation Summary}
+\begin{table}[H]
+    \centering
+    \begin{tabular}{lc}
+        \toprule
+        \textbf{Group Member} & \textbf{Overall Score} \\
+        \midrule
+        Haykal Farid Ridha bin Khalid (227442) & 5.00 / 5.00 \\
+        Aina Nur Kaiyisah binti Ahmad Rozi (229018) & 5.00 / 5.00 \\
+        Nor Aina Qistina binti Azrin (230181) & 5.00 / 5.00 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\end{document}
