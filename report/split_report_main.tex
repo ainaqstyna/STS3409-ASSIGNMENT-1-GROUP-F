@@ -1,0 +1,116 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[a4paper,margin=1.9cm,top=2.0cm,bottom=1.9cm]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{hyperref}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{setspace}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+
+% Teal/navy academic accent palette
+\definecolor{accent}{HTML}{087E8B}
+\definecolor{deepnavy}{HTML}{072138}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=deepnavy,
+    urlcolor=accent,
+    citecolor=accent
+}
+
+\titleformat{\section}
+  {\large\bfseries\color{deepnavy}}
+  {\thesection.}{0.5em}{}[\vspace{-0.4em}{\color{accent}\titlerule[0.9pt]}]
+
+\titleformat{\subsection}
+  {\normalsize\bfseries\color{accent}}
+  {\thesubsection}{0.5em}{}
+
+\titlespacing*{\section}{0pt}{10pt}{6pt}
+\titlespacing*{\subsection}{0pt}{8pt}{3pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textcolor{gray}{STS3409: Computational Statistics --- Group F}}
+\fancyhead[R]{\small\textcolor{gray}{Cambodia Climate MLE (1961--2014)}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% Tighter line & display spacing
+\setstretch{1.15}
+\setlength{\parskip}{3pt}
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\setlength{\intextsep}{6pt}
+
+\begin{document}
+
+% -------------------- PAGE 1: TITLE PAGE --------------------
+\begin{titlepage}
+    \centering
+    \vspace*{1.0cm}
+    {\color{accent}\rule{\linewidth}{2pt}}\\[0.5cm]
+
+    % UPM Logo (Upload upm_logo.png to Overleaf and uncomment below)
+    % \includegraphics[width=4.2cm]{upm_logo.png}\\[0.4cm]
+
+    {\Large\bfseries\color{deepnavy} UNIVERSITI PUTRA MALAYSIA}\\[0.25cm]
+    {\normalsize Faculty of Science $\cdot$ Department of Mathematics and Statistics}\\[1.4cm]
+
+    {\large\bfseries\color{accent} STS3409: COMPUTATIONAL STATISTICS}\\[0.2cm]
+    {\normalsize Semester 1, 2026/2027 $\cdot$ SCL Group Assignment 1}\\[1.6cm]
+
+    {\LARGE\bfseries\color{deepnavy} Parametric Maximum Likelihood Modelling\\[0.15cm]
+    of Daily Climate Indicators in Cambodia (1961--2014)}\\[0.5cm]
+    {\color{accent}\rule{\linewidth}{1pt}}\\[1.4cm]
+
+    {\normalsize \textbf{Lecturer:} Dr.\ Ahmad Hakiim Jamaluddin}\\[1.3cm]
+
+    {\large\bfseries\color{deepnavy} GROUP F}\\[0.4cm]
+    \begin{tabular}{clc}
+        \toprule
+        \textbf{No.} & \textbf{Name} & \textbf{Matric Number} \\
+        \midrule
+        1 & Haykal Farid Ridha bin Khalid & 227442 \\
+        2 & Aina Nur Kaiyisah binti Ahmad Rozi & 229018 \\
+        3 & Nor Aina Qistina binti Azrin & 230181 \\
+        \bottomrule
+    \end{tabular}
+
+    \vfill
+    {\normalsize December 2026}
+\end{titlepage}
+
+% -------------------- PAGE 2: ABSTRACT & TOC --------------------
+\pagenumbering{roman}
+\begin{abstract}
+\noindent This report applies Maximum Likelihood Estimation (MLE) to model 54 complete years (1961--2014; $n = 19{,}722$ daily observations per variable) of NASA GLDAS climate data for Cambodia, examining air temperature ($^\circ\text{C}$), wind speed (m/s), and specific humidity (g/kg). We develop an interactive R Shiny dashboard (\textit{Cambodia Climate MLE}) to fit and compare Normal, Gamma, and Weibull distributions using numerical BFGS optimization, observed Fisher information matrices, the multivariate Delta Method, and both Wald and profile likelihood 95\% confidence intervals. Model selection via the Akaike Information Criterion (AIC) identifies the Normal distribution as best for air temperature ($\mathrm{AIC} = 70{,}631.66$), the Gamma distribution as an exceptionally close fit for right-skewed wind speed ($\mathrm{AIC} = 39{,}913.02$, KS $= 0.0096$), and the Weibull distribution as best for specific humidity ($\mathrm{AIC} = 99{,}639.68$). Ljung--Box tests ($p < 0.001$) confirm strong daily temporal persistence across all three variables. To mitigate autocorrelation and seasonality, the dashboard integrates monsoon-season filtering and Generalized Extreme Value (GEV) modelling of annual maxima ($m = 54$ years).
+\end{abstract}
+
+\tableofcontents
+\newpage
+\pagenumbering{arabic}
+
+% -------------------- SPLIT REPORT SECTIONS --------------------
+\input{split_report_01_introduction}
+\newpage
+
+\input{split_report_02_methodology}
+\newpage
+
+\input{split_report_03_results}
+\newpage
+
+\input{split_report_04_discussion_conclusion}
+\newpage
+
+\input{split_report_05_peer_review}
+
+\end{document}

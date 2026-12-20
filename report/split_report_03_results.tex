@@ -1,0 +1,142 @@
+\section{Findings}
+
+\subsection{Exploratory Climate Summary}
+Table~\ref{tab:summary} summarizes the daily climate indicators for Cambodia across 1961--2014 ($n = 19{,}722$ observations per variable). Air temperature and specific humidity are moderately left-skewed, whereas wind speed exhibits positive right-skewness with an extended upper tail.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Descriptive statistics of daily climate variables in Cambodia (1961--2014, $n = 19{,}722$).}
+    \label{tab:summary}
+    \begin{tabular}{lccc}
+        \toprule
+        \textbf{Statistic} & \textbf{Air Temp.\ ($^\circ$C)} & \textbf{Wind Speed (m/s)} & \textbf{Specific Humidity (g/kg)} \\
+        \midrule
+        Mean & 27.8548 & 2.0660 & 19.4257 \\
+        Median & 27.9297 & 1.9748 & 20.7904 \\
+        Std.\ Deviation & 1.4502 & 0.7021 & 3.2535 \\
+        Minimum (Date) & 20.1676 (1963-01-16) & 0.5295 (1982-10-18) & 9.0209 (2014-01-22) \\
+        Maximum (Date) & 32.8907 (1998-05-01) & 5.5889 (1975-12-16) & 26.2842 (1983-05-21) \\
+        Skewness & $-0.4215$ & 0.8029 & $-0.7624$ \\
+        95th Percentile & 30.1970 & 3.3616 & 23.1281 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Model Comparison and AIC Selection}
+Table~\ref{tab:aic} compares the three candidate distributions on the full daily series using log-likelihood, AIC ($\mathrm{AIC} = 2p - 2\ell$), $\Delta\mathrm{AIC}$, and the largest empirical-to-theoretical CDF gap (KS statistic).
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Model comparison for daily climate variables in Cambodia (1961--2014).}
+    \label{tab:aic}
+    \begin{tabular}{llcccc}
+        \toprule
+        \textbf{Variable} & \textbf{Distribution} & \textbf{Log-Likelihood} & \textbf{AIC} & \textbf{$\Delta$AIC} & \textbf{KS Gap} \\
+        \midrule
+        Air Temp.\ ($^\circ$C) & \textbf{Normal} & $-35{,}313.83$ & 70,631.66 & 0.00 & 0.0702 \\
+                               & Gamma           & $-35{,}495.73$ & 70,995.46 & 363.79 & 0.0773 \\
+                               & Weibull         & $-35{,}944.47$ & 71,892.94 & 1,261.28 & 0.0856 \\
+        \addlinespace
+        Wind Speed (m/s)       & \textbf{Gamma}  & $-19{,}954.51$ & 39,913.02 & 0.00 & 0.0096 \\
+                               & Weibull         & $-20{,}926.56$ & 41,857.13 & 1,944.11 & 0.0480 \\
+                               & Normal          & $-21{,}007.62$ & 42,019.24 & 2,106.23 & 0.0529 \\
+        \addlinespace
+        Humidity (g/kg)        & \textbf{Weibull} & $-49{,}817.84$ & 99,639.68 & 0.00 & 0.1419 \\
+                               & Normal           & $-51{,}250.61$ & 102,505.22 & 2,865.53 & 0.1679 \\
+                               & Gamma            & $-52{,}194.65$ & 104,393.31 & 4,753.62 & 0.1802 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{MLE Estimates, Score Checks, and Confidence Intervals}
+Table~\ref{tab:ci} presents the MLE estimates, score-function evaluations, standard errors, and 95\% Wald versus profile likelihood confidence intervals for each variable's best-fitting distribution. All score values are effectively zero ($< 5 \times 10^{-4}$), verifying convergence to a true stationary maximum. Because $n = 19{,}722$ is large, Wald and profile intervals align closely.
+
+\begin{table}[H]
+    \centering
+    \caption{Best-fit MLE estimates, score checks, and 95\% Wald vs.\ Profile Likelihood CIs.}
+    \label{tab:ci}
+    \small
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabular}{llccccc}
+        \toprule
+        \textbf{Variable (Model)} & \textbf{Param.} & \textbf{MLE} & \textbf{Score} & \textbf{SE} & \textbf{Wald 95\% CI} & \textbf{Profile 95\% CI} \\
+        \midrule
+        Air Temp.\ (Normal)  & $\hat{\mu}$     & 27.8548 & $0.00$ & 0.0103 & (27.8346, 27.8751) & (27.8346, 27.8751) \\
+                             & $\hat{\sigma}$  &  1.4501 & $1.09\times10^{-6}$ & 0.0073 & (1.4358, 1.4644)   & (1.4359, 1.4645) \\
+        \addlinespace
+        Wind Speed (Gamma)   & $\hat{\alpha}$  &  8.9236 & $9.57\times10^{-5}$ & 0.0882 & (8.7507, 9.0965)   & (8.7518, 9.0977) \\
+                             & $\hat{\beta}$   &  4.3193 & $2.45\times10^{-4}$ & 0.0439 & (4.2332, 4.4054)   & (4.2337, 4.4059) \\
+        \addlinespace
+        Humidity (Weibull)   & $\hat{k}$       &  7.8851 & $2.18\times10^{-5}$ & 0.0477 & (7.7916, 7.9787)   & (7.7919, 7.9790) \\
+                             & $\hat{\lambda}$ & 20.7375 & $4.39\times10^{-4}$ & 0.0196 & (20.6991, 20.7759) & (20.6991, 20.7759) \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\newpage
+
+\subsection{Numerical Observed Fisher Information Matrices}
+The observed Fisher information matrices $\mathbf{I}(\hat{\boldsymbol{\theta}})$ evaluated at the winning MLEs are:
+\begin{align*}
+    \mathbf{I}_{\text{Normal}}(\hat{\mu},\hat{\sigma}) &=
+    \begin{pmatrix}
+        9378.788 & 0.000 \\
+        0.000 & 18757.576
+    \end{pmatrix}, \\
+    \mathbf{I}_{\text{Gamma}}(\hat{\alpha},\hat{\beta}) &=
+    \begin{pmatrix}
+        2338.547 & -4566.063 \\
+        -4566.063 & 9433.492
+    \end{pmatrix}, \\
+    \mathbf{I}_{\text{Weibull}}(\hat{k},\hat{\lambda}) &=
+    \begin{pmatrix}
+        480.020 & -342.148 \\
+        -342.148 & 2851.392
+    \end{pmatrix}.
+\end{align*}
+The zero off-diagonal entry in $\mathbf{I}_{\text{Normal}}$ confirms parameter orthogonality between $\hat{\mu}$ and $\hat{\sigma}$. In contrast, the large negative off-diagonal terms in $\mathbf{I}_{\text{Gamma}}$ and $\mathbf{I}_{\text{Weibull}}$ reflect positive correlation between shape and rate/scale estimates, producing tilted elliptical likelihood contours.
+
+\subsection{Temporal Dependence Diagnostics}
+To formally test the i.i.d.\ assumption, Table~\ref{tab:dep} compares Lag-1 autocorrelations of daily records against annual maxima ($m = 54$), alongside Ljung--Box tests at 20 lags ($H_0$: no autocorrelation up to lag 20).
+
+\begin{table}[H]
+  \centering
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \caption{Temporal dependence tests: daily series vs.\ annual maxima (1961--2014).}
+  \label{tab:dep}
+  \begin{tabular}{lcccc}
+    \toprule
+    \textbf{Variable} & \textbf{Daily ACF(1)} & \textbf{Ann.\ Max ACF(1)} & \textbf{Ljung--Box $Q(20)$} & \textbf{$p$-value} \\
+    \midrule
+    Air Temp.\ ($^\circ$C)     & 0.8277 &  0.0868   & 175,375.1 & $< 2.2 \times 10^{-16}$ \\
+    Wind Speed (m/s)           & 0.7558 & $-0.0050$ &  61,889.3 & $< 2.2 \times 10^{-16}$ \\
+    Specific Humidity (g/kg)   & 0.9554 &  0.1830   & 306,578.9 & $< 2.2 \times 10^{-16}$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+All daily series reject $H_0$ ($p < 0.001$), confirming strong persistence driven by monsoon seasonality. Aggregating to annual maxima collapses Lag-1 autocorrelation close to zero (e.g., $-0.0050$ for wind speed), justifying block-maxima extreme-value inference.
+
+\subsection{Extreme Value (GEV) Estimates for Annual Maxima}
+Table~\ref{tab:gev} presents the Generalized Extreme Value (GEV) MLE estimates fitted to the 54 annual maxima (1961--2014).
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{GEV MLE estimates and standard errors for annual maxima (1961--2014, $m = 54$).}
+    \label{tab:gev}
+    \begin{tabular}{lcccc}
+        \toprule
+        \textbf{Variable} & \textbf{Location ($\hat{\mu}$)} & \textbf{Scale ($\hat{\sigma}$)} & \textbf{Shape ($\hat{\xi}$)} & \textbf{Max Log-Lik} \\
+        \midrule
+        Air Temp.\ ($^\circ$C)   & 31.4996 (0.0694) & 0.4513 (0.0494) & $-0.1102$ (0.1061) & $-39.174$ \\
+        Wind Speed (m/s)         &  4.4958 (0.0810) & 0.5379 (0.0608) & $-0.4236$ (0.1004) & $-38.964$ \\
+        Specific Humidity (g/kg) & 23.7753 (0.0913) & 0.5775 (0.0696) &   0.0795  (0.1263) & $-58.277$ \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+The negative shape estimates for annual maximum temperature ($\hat{\xi} = -0.1102$) and wind speed ($\hat{\xi} = -0.4236$) suggest bounded (Weibull-type) upper tails, whereas specific humidity ($\hat{\xi} = 0.0795$) exhibits a slightly heavier tail consistent with extreme tropical moisture events.

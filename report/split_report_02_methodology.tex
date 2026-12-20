@@ -1,0 +1,87 @@
+\section{Methodology}
+
+\subsection{Data Acquisition and Preprocessing}
+Daily meteorological observations for Cambodia were obtained from the NASA Global Land Data Assimilation System (GLDAS) archive (\texttt{GLDAS\_compiled\_daily\_data.csv}) and preprocessed in R (\texttt{data\_cleaning.R}) using \texttt{dplyr} and \texttt{lubridate}:
+\begin{itemize}
+    \setlength{\itemsep}{1pt}
+    \item \textbf{Integrity checks:} Missing values and duplicate dates were inspected, and duplicate entries were removed via \texttt{distinct(Date, .keep\_all = TRUE)}, followed by chronological sorting.
+    \item \textbf{Unit conversions:} Air temperature was converted from Kelvin to degrees Celsius ($T_{\text{air}}(^\circ\text{C}) = T_{\text{air}}(\text{K}) - 273.15$), and specific humidity from kg/kg to g/kg ($Q_{\text{air}}(\text{g/kg}) = Q_{\text{air}} \times 1000$). Wind speed (\texttt{Wind\_ms}) remained in m/s.
+    \item \textbf{Seasonal labelling:} Each day was tagged as \textit{Northeast Monsoon} (Nov--Mar), \textit{Southwest Monsoon} (May--Sep), or \textit{Inter-Monsoon} (Apr, Oct).
+    \item \textbf{Complete-year filtering:} The partial 31-day record from 1960 was excluded (\texttt{filter(Year >= 1961)}) so that \texttt{cleaned\_asean\_climate.csv} contains 54 complete calendar years (1961--2014; $n = 19{,}722$ daily observations per variable), preventing downward bias in annual maxima.
+\end{itemize}
+
+\subsection{Interactive ShinyR Dashboard Architecture}
+The \textit{Cambodia Climate MLE} web application was built using \texttt{shiny}, \texttt{bslib}, and \texttt{plotly}, and deployed publicly at \url{https://ainanurkaiyisah.shinyapps.io/CAMBODIA_CLIMATE_MLE/}. The dashboard is organized into seven interactive tabs:
+\begin{itemize}
+    \setlength{\itemsep}{1pt}
+    \item \textbf{Explore:} Climate stripes, Year $\times$ Month heatmaps, animated climate clock, time-series zoom, histograms, monthly boxplots, and a Top-10 extreme-days table.
+    \item \textbf{Estimate:} MLE estimates, score-function checks, observed Fisher information matrix, Wald vs.\ profile likelihood CIs, and a tail-risk/return-period simulator.
+    \item \textbf{Likelihood:} Interactive 3D log-likelihood surface and 2D contour plot marking the MLE.
+    \item \textbf{MLE Game:} An interactive slider exercise allowing users to fit distributions manually before revealing the true \texttt{optim()} optimum.
+    \item \textbf{Extremes (GEV):} GEV parameter estimation, return-level curve with delta-method CI ribbons, shape profile log-likelihood, and Q-Q plot for annual maxima.
+    \item \textbf{Dependence:} Autocorrelation plots comparing daily values, seasonal anomalies, and annual maxima.
+    \item \textbf{Diagnose:} AIC model-race chart, fitted density overlay, Q-Q plot, empirical vs.\ theoretical CDF, and quantile residual plot.
+\end{itemize}
+
+\subsection{Numerical Optimization Protocol}
+Strictly positive parameters ($\sigma, \alpha, \beta, k, \lambda > 0$) are unconstrained on the log-transformed scale $\eta_j = \ln\theta_j$. Negative log-likelihood minimization is executed via the quasi-Newton BFGS algorithm (\texttt{optim(..., method = "BFGS")}) with relative convergence tolerance $10^{-12}$. Observed Fisher information matrices are evaluated numerically using \texttt{optimHess()}, and profile likelihood intervals are located via \texttt{optimize()} and root-finding with \texttt{uniroot()}.
+
+\newpage
+
+\section{Mathematical Derivation}
+
+\subsection{General MLE Framework}
+Let $\mathbf{x} = (x_1, \dots, x_n)^\top$ be an observed random sample from density $f(x; \boldsymbol{\theta})$ with parameter vector $\boldsymbol{\theta} = (\theta_1, \dots, \theta_p)^\top$. The log-likelihood function, score vector, and observed Fisher information matrix are:
+\begin{equation}
+    \ell(\boldsymbol{\theta}) = \sum_{i=1}^{n} \ln f(x_i; \boldsymbol{\theta}), \qquad
+    \mathbf{U}(\boldsymbol{\theta}) = \nabla_{\boldsymbol{\theta}} \ell(\boldsymbol{\theta}), \qquad
+    \mathbf{I}(\boldsymbol{\theta}) = -\nabla_{\boldsymbol{\theta}}^2 \ell(\boldsymbol{\theta}).
+\end{equation}
+The maximum likelihood estimator $\hat{\boldsymbol{\theta}}$ satisfies $\mathbf{U}(\hat{\boldsymbol{\theta}}) = \mathbf{0}$.
+
+\subsection{Normal Distribution $\mathcal{N}(\mu, \sigma^2)$}
+For $x_i \in \mathbb{R}$, $\mu \in \mathbb{R}$, and $\sigma > 0$, the log-likelihood is:
+\begin{equation}
+    \ell(\mu,\sigma) = -\frac{n}{2}\ln(2\pi) - n\ln\sigma - \frac{1}{2\sigma^2}\sum_{i=1}^n (x_i - \mu)^2.
+\end{equation}
+Setting $U_\mu = 0$ and $U_\sigma = 0$ gives the closed-form MLEs $\hat{\mu} = \bar{x}$ and $\hat{\sigma} = \sqrt{\frac{1}{n}\sum_{i=1}^n (x_i - \bar{x})^2}$. Because $\sum (x_i - \hat{\mu}) = 0$, the observed Fisher information matrix is diagonal:
+\begin{equation}
+    \mathbf{I}(\hat{\mu},\hat{\sigma}) =
+    \begin{pmatrix}
+        \dfrac{n}{\hat{\sigma}^2} & 0 \\[0.6em]
+        0 & \dfrac{2n}{\hat{\sigma}^2}
+    \end{pmatrix}.
+\end{equation}
+
+\subsection{Gamma Distribution $\mathrm{Gamma}(\alpha, \beta)$}
+Under shape ($\alpha > 0$) and rate ($\beta > 0$) parameterization for $x_i > 0$:
+\begin{equation}
+    \ell(\alpha,\beta) = n\alpha\ln\beta - n\ln\Gamma(\alpha) + (\alpha-1)\sum_{i=1}^n \ln x_i - \beta\sum_{i=1}^n x_i.
+\end{equation}
+Using the digamma function $\psi(\alpha) = \frac{d}{d\alpha}\ln\Gamma(\alpha)$ and trigamma function $\psi_1(\alpha) = \frac{d}{d\alpha}\psi(\alpha)$, the score equations are $U_\alpha = n\ln\beta - n\psi(\alpha) + \sum \ln x_i = 0$ and $U_\beta = \frac{n\alpha}{\beta} - \sum x_i = 0$. The observed Fisher information matrix is:
+\begin{equation}
+    \mathbf{I}(\alpha,\beta) =
+    \begin{pmatrix}
+        n\psi_1(\alpha) & -\dfrac{n}{\beta} \\[0.6em]
+        -\dfrac{n}{\beta} & \dfrac{n\alpha}{\beta^2}
+    \end{pmatrix}.
+\end{equation}
+
+\subsection{Weibull Distribution $\mathrm{Weibull}(k, \lambda)$}
+With shape $k > 0$ and scale $\lambda > 0$ for $x_i > 0$:
+\begin{equation}
+    \ell(k,\lambda) = n\ln k - nk\ln\lambda + (k-1)\sum_{i=1}^n \ln x_i - \sum_{i=1}^n \left(\frac{x_i}{\lambda}\right)^k.
+\end{equation}
+The score components are $U_k = \frac{n}{k} - n\ln\lambda + \sum \ln x_i - \sum (x_i/\lambda)^k \ln(x_i/\lambda)$ and $U_\lambda = -\frac{nk}{\lambda} + \frac{k}{\lambda^{k+1}}\sum x_i^k$, yielding observed Fisher information entries:
+\begin{align}
+    I_{kk} &= \frac{n}{k^2} + \sum_{i=1}^n \left(\frac{x_i}{\lambda}\right)^k \left[\ln\!\left(\frac{x_i}{\lambda}\right)\right]^2, \\
+    I_{k\lambda} = I_{\lambda k} &= \frac{n}{\lambda} - \frac{1}{\lambda^{k+1}}\sum_{i=1}^n x_i^k \left[1 + k\ln\!\left(\frac{x_i}{\lambda}\right)\right], \\
+    I_{\lambda\lambda} &= -\frac{nk}{\lambda^2} + \frac{k(k+1)}{\lambda^{k+2}}\sum_{i=1}^n x_i^k.
+\end{align}
+
+\subsection{Delta Method, Wald Intervals, and Profile Likelihood}
+For unconstrained BFGS optimization on $\boldsymbol{\eta} = g(\boldsymbol{\theta})$, the inverse Hessian $\hat{\boldsymbol{\Sigma}}_{\boldsymbol{\eta}} = \mathbf{I}_{\boldsymbol{\eta}}(\hat{\boldsymbol{\eta}})^{-1}$ provides the transformed-scale covariance. By the multivariate Delta Method, the original-scale covariance is $\hat{\boldsymbol{\Sigma}}_{\boldsymbol{\theta}} = \mathbf{G}\,\hat{\boldsymbol{\Sigma}}_{\boldsymbol{\eta}}\,\mathbf{G}^\top$ where $\mathbf{G} = \partial\boldsymbol{\theta}/\partial\boldsymbol{\eta}^\top$ is diagonal ($\mathrm{diag}(1,\hat{\sigma})$ for Normal; $\mathrm{diag}(\hat{\theta}_1,\hat{\theta}_2)$ for Gamma and Weibull). Standard errors $\mathrm{SE}(\hat{\theta}_j) = \sqrt{(\hat{\boldsymbol{\Sigma}}_{\boldsymbol{\theta}})_{jj}}$ yield symmetric 95\% Wald intervals $\hat{\theta}_j \pm 1.96\,\mathrm{SE}(\hat{\theta}_j)$. Asymmetric 95\% profile likelihood intervals satisfy Wilks' criterion:
+\begin{equation}
+    2\bigl[\ell(\hat{\boldsymbol{\theta}}) - \ell_p(\theta_j)\bigr] \le \chi^2_{1,\,0.95} \approx 3.8415, \qquad
+    \ell_p(\theta_j) = \max_{\boldsymbol{\theta}_{-j}} \ell(\theta_j, \boldsymbol{\theta}_{-j}).
+\end{equation}

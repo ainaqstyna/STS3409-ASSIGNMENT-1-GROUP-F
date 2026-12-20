@@ -1,0 +1,19 @@
+\section{Limitations and Methodological Extensions}
+While Maximum Likelihood Estimation across the 54-year daily record provides a rigorous baseline, three analytical limitations should be recognized:
+\begin{enumerate}
+    \setlength{\itemsep}{2pt}
+    \item \textbf{Temporal Dependence and Seasonality:} Daily climate observations are strongly autocorrelated (Lag-1 ACF between $0.7558$ and $0.9554$; Ljung--Box $p < 2.2 \times 10^{-16}$). Because naive MLE treats daily observations as independent, the reported daily standard errors likely understate true sampling uncertainty. Stratifying fits by monsoon season or using block-bootstrap resampling provides a principled correction.
+    \item \textbf{Upper-Tail Trade-Offs:} A single parametric curve fitted to all daily records balances frequent baseline weather against rare extremes. As demonstrated in Section~4.6, modelling annual maxima with the GEV distribution greatly reduces serial correlation and yields more defensible return-level estimates; future work could also apply Peaks-Over-Threshold modelling using the Generalized Pareto Distribution (GPD).
+    \item \textbf{Spatial Aggregation:} Because the dataset represents a single regional series for Cambodia, localized microclimatic extremes across coastal, lowland, and highland areas are not resolved separately. Extending the Shiny dashboard to multi-grid spatial datasets would improve regional risk mapping.
+\end{enumerate}
+
+\section{Conclusion}
+This study applied Maximum Likelihood Estimation to 54 complete years (1961--2014; $n = 19{,}722$ daily records per variable) of NASA GLDAS climate data for Cambodia. Model selection by AIC identified:
+\begin{itemize}
+    \setlength{\itemsep}{2pt}
+    \item \textbf{Air Temperature ($^\circ$C):} Best fitted by the \textbf{Normal} distribution ($\hat{\mu} = 27.8548$, $\hat{\sigma} = 1.4501$, $\mathrm{AIC} = 70{,}631.66$), with orthogonal parameters confirmed by a diagonal Fisher information matrix.
+    \item \textbf{Wind Speed (m/s):} Exceptionally well captured by the \textbf{Gamma} distribution ($\hat{\alpha} = 8.9236$, $\hat{\beta} = 4.3193$, $\mathrm{AIC} = 39{,}913.02$, KS $= 0.0096$).
+    \item \textbf{Specific Humidity (g/kg):} Best fitted among candidate models by the \textbf{Weibull} distribution ($\hat{k} = 7.8851$, $\hat{\lambda} = 20.7375$, $\mathrm{AIC} = 99{,}639.68$).
+\end{itemize}
+
+Because of the large sample size, Wald and profile likelihood 95\% confidence intervals agreed closely across all winning parameters. Ljung--Box tests confirmed significant daily autocorrelation, motivating the GEV annual-maxima analysis in which Lag-1 autocorrelation fell near zero. Through the interactive \textit{Cambodia Climate MLE} ShinyR dashboard, users can explore seasonal patterns, inspect 3D likelihood surfaces, validate convergence via score checks, and estimate extreme-event return levels reproducibly.

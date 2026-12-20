@@ -1,0 +1,19 @@
+\section{Introduction}
+Cambodia's tropical monsoon regime creates pronounced seasonal shifts in temperature, wind, and atmospheric moisture between the Northeast Monsoon (November--March), Southwest Monsoon (May--September), and Inter-Monsoon transition periods (April and October). Accurately characterizing the probability distributions of these meteorological variables is essential for agricultural planning, wind-energy assessment, water-resource management, and extreme-event risk mitigation.
+
+Maximum Likelihood Estimation (MLE) offers a unified, asymptotically optimal framework for fitting parametric probability distributions to large observational datasets. However, applying MLE directly to long-term daily climate series introduces three practical statistical challenges:
+\begin{itemize}
+    \setlength{\itemsep}{2pt}
+    \item \textbf{Domain and skewness constraints:} Physical variables such as wind speed and specific humidity are strictly positive and often asymmetric, making symmetric Gaussian assumptions potentially inappropriate.
+    \item \textbf{Likelihood curvature and uncertainty:} Standard symmetric Wald confidence intervals rely on quadratic log-likelihood approximations that may under-cover when sample sizes are small or parameters exhibit skewness.
+    \item \textbf{Temporal dependence and seasonality:} Daily weather records display day-to-day persistence and annual monsoon cycles that violate the classical independent and identically distributed (i.i.d.) assumption.
+\end{itemize}
+
+This study addresses these challenges through four core objectives:
+\begin{enumerate}
+    \setlength{\itemsep}{2pt}
+    \item To acquire, clean, and explore 54 complete calendar years (1961--2014; $n = 19{,}722$ daily records per variable) of NASA GLDAS climate data for Cambodia.
+    \item To derive and numerically implement MLE, score equations, analytical observed Fisher information matrices, the multivariate Delta Method, and Wald versus profile likelihood confidence intervals for Normal, Gamma, and Weibull distributions.
+    \item To evaluate goodness-of-fit using maximized log-likelihood, AIC, Kolmogorov--Smirnov (KS) distance, and formal temporal dependence testing (Ljung--Box and Lag-1 autocorrelation).
+    \item To deploy an interactive ShinyR application (\textit{Cambodia Climate MLE}) integrating exploratory visualization, likelihood surfaces, diagnostics, monsoon-season filtering, and Generalized Extreme Value (GEV) modelling of annual maxima.
+\end{enumerate}
