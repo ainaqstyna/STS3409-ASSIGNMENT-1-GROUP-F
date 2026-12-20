@@ -1,9 +1,8 @@
 # Interactive Maximum Likelihood Estimation for ASEAN Climate Indicators
 
 **Course:** STS3409 – Computational Statistics  
-**Assignment:** Group Assignment 1  
-**Academic Session:** 2026/2027
-**Group:** F  
+**Assignment:** Group Assignment 1 (Group F)
+**Academic Session:** 2026/2027 
 
 ---
 
@@ -32,9 +31,7 @@ The project uses historical daily climate data obtained from approved climate da
 | Country | Cambodia |
 | Study Period | 1961-2014 |
 | Data Frequency | Daily |
-| Climate Variables | 1) Air Temperature 
-2) Wind Speed 
-3) Specific Humidity |
+| Climate Variables | Air Temperature, Wind Speed, Specific Humidity |
 
 ### Data Sources
 
