@@ -131,7 +131,7 @@ install.packages(c(
 
 ## 9. Shiny Application
 
-**Live Dashboard:** To be updated after deployment.
+**Live Dashboard:** [CAMBODIA CLIMATE MLE](https://ainanurkaiyisah.shinyapps.io/CAMBODIA_CLIMATE_MLE/)
 
 ## 10. Group Members
 
