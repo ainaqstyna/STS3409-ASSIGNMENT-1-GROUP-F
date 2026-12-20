@@ -32,7 +32,9 @@ The project uses historical daily climate data obtained from approved climate da
 | Country | Cambodia |
 | Study Period | 1961-2014 |
 | Data Frequency | Daily |
-| Climate Variables | 1) Air Temperature 2) Wind Speed 3) Specific Humidity |
+| Climate Variables | 1) Air Temperature 
+2) Wind Speed 
+3) Specific Humidity |
 
 ### Data Sources
 
