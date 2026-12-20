@@ -1,7 +1,7 @@
 # Interactive Maximum Likelihood Estimation for ASEAN Climate Indicators
 
 **Course:** STS3409 – Computational Statistics  
-**Assignment:** Group Assignment 1 (Group F)
+**Assignment:** Group Assignment 1 (Group F) 
 **Academic Session:** 2026/2027 
 
 ---
