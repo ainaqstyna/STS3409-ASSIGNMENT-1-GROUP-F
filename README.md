@@ -3,7 +3,7 @@
 **Course:** STS3409 – Computational Statistics  
 **Assignment:** Group Assignment 1  
 **Academic Session:** 2026/2027
-**Group:** F
+**Group:** F  
 
 ---
 
@@ -32,7 +32,7 @@ The project uses historical daily climate data obtained from approved climate da
 | Country | Cambodia |
 | Study Period | 1961-2014 |
 | Data Frequency | Daily |
-| Climate Variables | To be updated |
+| Climate Variables | Air Temperature | Wind Speed | Specific Humidity
 
 ### Data Sources
 
